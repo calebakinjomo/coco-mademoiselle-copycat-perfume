@@ -20,10 +20,18 @@ ENTRY = (
 
 
 def main():
-    """Write the recipe to /output/entry.txt (no trailing newline)."""
+    """Write the recipe to /output/entry.txt (no trailing newline).
+
+    Writes to a temp file in /output first, then atomically renames it
+    into place, so a crash mid-write can never leave a partial entry.
+    """
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    tmp_path = "/output/.entry.txt.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(ENTRY)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, "/output/entry.txt")
 
 
 if __name__ == "__main__":
